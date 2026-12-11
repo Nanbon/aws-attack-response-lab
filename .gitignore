@@ -1,0 +1,14 @@
+.terraform/
+*.tfstate
+*.tfstate.*
+terraform.tfstate
+terraform.tfstate.backup
+*.tfvars
+*.tfvars.json
+crash.log
+.terraform.lock.hcl.bak
+loot/
+output/
+*.zip
+.env
+.DS_Store
