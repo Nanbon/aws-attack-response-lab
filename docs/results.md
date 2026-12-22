@@ -1,4 +1,4 @@
-# Results: Scenario A, responder off and on
+# Results: Scenario A and Scenario B
 
 All times are UTC. Every number here comes from my own runs in my own lab account in December 2026. CloudTrail records whole seconds, so M2 is only exact to the second.
 
@@ -52,3 +52,39 @@ None of them said AccessDenied. The key was already Inactive, so AWS rejected th
 - phase8-run2-responder-email.png
 - phase8-run2-key-locked.png
 - phase8-run2-m2-cloudtrail.png
+
+## Scenario B: stolen EC2 instance credentials (responder on)
+
+One run, 2026-12-22. The lab server ran with IMDSv1 allowed, the deliberate weakness. Its role, lab-app-role, could read the data bucket.
+
+### The attack
+
+| Step | Action | Result |
+|------|--------|--------|
+| B1 | Read the role's temporary keys from the metadata service, inside the server | Worked. Keys handed over with a plain request, no token |
+| B2 | Set those keys on my Mac and check identity | Worked. Showed assumed-role/lab-app-role |
+| B3 | Read the data bucket with the stolen keys | Worked. Listed and downloaded the fake CSV (200 fake records) |
+
+### Detection and response
+
+- First use of the stolen keys from my Mac: 02:54:44 UTC.
+- GuardDuty finding UnauthorizedAccess:IAMUser/InstanceCredentialExfiltration.OutsideAWS, severity 8 (High), created 03:03:30 UTC.
+- M5, time to detect: 8 minutes 46 seconds.
+- The responder acted on the finding. It denied the role's sessions issued before 03:03:46 UTC (about 16 seconds after the finding) and set the server to require IMDSv2 at 03:03:49 UTC (about 19 seconds after the finding).
+- M4, after the responder acted the stolen keys were refused with AccessDenied (explicit deny).
+
+### Fixed-mode retest
+
+- Built a fresh server with lab_mode = fixed. It launched with IMDSv2 required straight from the code, so the responder never touched it.
+- The same metadata read returned HTTP 401 Unauthorized. The keys were never handed over, so the theft fails at step B1.
+
+### What I noticed
+
+- This was the first live test of the responder's GuardDuty path. Earlier phases tested only the risky-API-call path.
+- GuardDuty kept updating the finding as the outside use repeated, so the responder fired more than once, each time sending another alert email.
+
+### Screenshots
+
+- phase9-guardduty-exfil-finding.png
+- phase9-responder-acted.png
+- phase9-fixed-mode-401.png
