@@ -1,4 +1,5 @@
 resource "aws_vpc" "lab" {
+  #checkov:skip=CKV2_AWS_11:GuardDuty already reads VPC flow logs by itself. The VPC lives for one session
   cidr_block           = "10.20.0.0/16"
   enable_dns_support   = true
   enable_dns_hostnames = true
@@ -28,6 +29,7 @@ resource "aws_internet_gateway" "lab" {
 # Lab design choice: public subnet with public IPs so the server can reach
 # Session Manager without a NAT gateway or VPC endpoints. Inbound stays blocked.
 resource "aws_subnet" "lab_public" {
+  #checkov:skip=CKV_AWS_130:The server needs a public IP to reach Session Manager. Inbound stays blocked
   vpc_id                  = aws_vpc.lab.id
   cidr_block              = "10.20.1.0/24"
   availability_zone       = "us-east-1a"
@@ -63,10 +65,10 @@ resource "aws_security_group" "lab_app" {
   vpc_id      = aws_vpc.lab.id
 
   egress {
-    description = "Outbound to anywhere"
-    from_port   = 0
-    to_port     = 0
-    protocol    = "-1"
+    description = "Outbound HTTPS only, for Session Manager and AWS APIs"
+    from_port   = 443
+    to_port     = 443
+    protocol    = "tcp"
     cidr_blocks = ["0.0.0.0/0"]
   }
 

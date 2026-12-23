@@ -54,6 +54,8 @@ resource "aws_iam_instance_profile" "lab_app" {
 }
 
 resource "aws_instance" "lab_app" {
+  #checkov:skip=CKV_AWS_79:Intentional lab misconfiguration, see docs/exception-register.md. Fixed mode closes it
+  #checkov:skip=CKV_AWS_126:Basic monitoring is enough. The server lives for one session
   ami                    = data.aws_ssm_parameter.al2023_ami.value
   instance_type          = "t3.micro"
   subnet_id              = aws_subnet.lab_public.id
@@ -69,6 +71,8 @@ resource "aws_instance" "lab_app" {
 
     http_put_response_hop_limit = 1
   }
+
+  ebs_optimized = true
 
   root_block_device {
     volume_type = "gp3"

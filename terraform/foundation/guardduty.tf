@@ -1,5 +1,6 @@
 # Turn on GuardDuty, the threat detector
 resource "aws_guardduty_detector" "main" {
+  #checkov:skip=CKV2_AWS_3:This lab is one account. GuardDuty is on in the region I use
   enable = true
 
   # Send updates on findings every 15 minutes instead of every 6 hours

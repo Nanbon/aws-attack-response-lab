@@ -6,6 +6,7 @@ locals {
 }
 
 resource "aws_iam_user" "lab_dev_ci" {
+  #checkov:skip=CKV_AWS_273:Intentional lab misconfiguration, see docs/exception-register.md. The leaked key attack needs an IAM user
   name = "lab-dev-ci"
 
   # Lets terraform destroy remove the user even if the attacker added things to it.
@@ -70,6 +71,7 @@ resource "aws_iam_policy" "lab_dev_ci" {
 }
 
 resource "aws_iam_user_policy_attachment" "lab_dev_ci" {
+  #checkov:skip=CKV_AWS_40:Intentional lab misconfiguration, see docs/exception-register.md. The attack starts from this user's own policy
   user       = aws_iam_user.lab_dev_ci.name
   policy_arn = aws_iam_policy.lab_dev_ci.arn
 }

@@ -11,10 +11,11 @@ data "archive_file" "responder" {
   output_path = "${path.module}/build/responder.zip"
 }
 
-# Where the function writes its decisions, kept 30 days
+# Where the function writes its decisions, kept 1 year
 resource "aws_cloudwatch_log_group" "responder" {
+  #checkov:skip=CKV_AWS_158:AWS already encrypts this log group. My own key is a later upgrade
   name              = "/aws/lambda/lab-responder"
-  retention_in_days = 30
+  retention_in_days = 365
 }
 
 # Only the Lambda service may use this role
@@ -108,6 +109,11 @@ resource "aws_iam_role_policy" "responder" {
 }
 
 resource "aws_lambda_function" "responder" {
+  #checkov:skip=CKV_AWS_50:One small function. Its own log shows every decision
+  #checkov:skip=CKV_AWS_115:It runs only a few times per session, so no limit is needed
+  #checkov:skip=CKV_AWS_117:It only calls AWS APIs and needs nothing inside a VPC
+  #checkov:skip=CKV_AWS_173:The variables hold names only, no secrets
+  #checkov:skip=CKV_AWS_272:I am the only one who deploys it, straight from this repo
   function_name    = "lab-responder"
   role             = aws_iam_role.responder.arn
   runtime          = "python3.14"
@@ -116,6 +122,11 @@ resource "aws_lambda_function" "responder" {
   source_code_hash = data.archive_file.responder.output_base64sha256
   timeout          = 30
   memory_size      = 128
+
+  # If the function fails after its retries, email me the event it missed
+  dead_letter_config {
+    target_arn = aws_sns_topic.alerts.arn
+  }
 
   environment {
     variables = {

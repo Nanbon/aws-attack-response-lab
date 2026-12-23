@@ -1,5 +1,9 @@
 # The bucket that stores CloudTrail log files
 resource "aws_s3_bucket" "logs" {
+  #checkov:skip=CKV_AWS_18:Needs one more bucket. Only CloudTrail and my admin login use this one
+  #checkov:skip=CKV_AWS_144:These are lab logs. A copy in a second region is not worth it
+  #checkov:skip=CKV_AWS_145:Already encrypted by S3 (AES256). My own key is a later upgrade
+  #checkov:skip=CKV2_AWS_62:Nothing needs to react to new log files. Alerts come from EventBridge
   bucket_prefix = "lab-cloudtrail-logs-"
 }
 
@@ -82,6 +86,9 @@ resource "aws_s3_bucket_policy" "logs" {
 
 # The security camera: records actions in every region
 resource "aws_cloudtrail" "main" {
+  #checkov:skip=CKV_AWS_35:Already encrypted by S3 (AES256). My own key is a later upgrade
+  #checkov:skip=CKV_AWS_252:EventBridge already sends my alerts. This would only announce new log files
+  #checkov:skip=CKV2_AWS_10:Alerts run through EventBridge and searches through Athena
   name                          = local.trail_name
   s3_bucket_name                = aws_s3_bucket.logs.id
   is_multi_region_trail         = true
@@ -115,4 +122,31 @@ resource "aws_cloudtrail" "main" {
   }
 
   depends_on = [aws_s3_bucket_policy.logs]
+}
+
+
+# Delete log files after 1 year, and old copies after 30 days
+resource "aws_s3_bucket_lifecycle_configuration" "logs" {
+  bucket = aws_s3_bucket.logs.id
+
+  rule {
+    id     = "expire-old-logs"
+    status = "Enabled"
+
+    filter {}
+
+    expiration {
+      days = 365
+    }
+
+    noncurrent_version_expiration {
+      noncurrent_days = 30
+    }
+
+    abort_incomplete_multipart_upload {
+      days_after_initiation = 7
+    }
+  }
+
+  depends_on = [aws_s3_bucket_versioning.logs]
 }

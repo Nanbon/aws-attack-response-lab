@@ -1,5 +1,6 @@
 # The mailing list for security alerts
 resource "aws_sns_topic" "alerts" {
+  #checkov:skip=CKV_AWS_26:These alerts go out as plain email anyway, so a key adds little here
   name = "lab-security-alerts"
 }
 

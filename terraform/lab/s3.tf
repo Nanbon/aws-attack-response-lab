@@ -3,6 +3,10 @@ resource "random_id" "data_bucket_suffix" {
 }
 
 resource "aws_s3_bucket" "lab_data" {
+  #checkov:skip=CKV_AWS_18:CloudTrail already records every read and write in this bucket
+  #checkov:skip=CKV_AWS_144:Fake data, made again on every build
+  #checkov:skip=CKV_AWS_145:Already encrypted by S3 (AES256). My own key is a later upgrade
+  #checkov:skip=CKV2_AWS_62:Nothing needs to react to new files. CloudTrail records them
   # Must start with lab-data- so the CloudTrail data events in the foundation see it.
   bucket = "lab-data-${random_id.data_bucket_suffix.hex}"
 
@@ -35,4 +39,59 @@ resource "aws_s3_object" "fake_customers" {
   key    = "exports/fake_customers.csv"
   source = "${path.module}/../../fake-data/fake_customers.csv"
   etag   = filemd5("${path.module}/../../fake-data/fake_customers.csv")
+}
+
+
+# Keep old copies if a file is changed or deleted
+resource "aws_s3_bucket_versioning" "lab_data" {
+  bucket = aws_s3_bucket.lab_data.id
+
+  versioning_configuration {
+    status = "Enabled"
+  }
+}
+
+# Delete files and old copies after 30 days
+resource "aws_s3_bucket_lifecycle_configuration" "lab_data" {
+  bucket = aws_s3_bucket.lab_data.id
+
+  rule {
+    id     = "expire-old-files"
+    status = "Enabled"
+
+    filter {}
+
+    expiration {
+      days = 30
+    }
+
+    noncurrent_version_expiration {
+      noncurrent_days = 30
+    }
+
+    abort_incomplete_multipart_upload {
+      days_after_initiation = 7
+    }
+  }
+
+  depends_on = [aws_s3_bucket_versioning.lab_data]
+}
+
+# Only encrypted connections may use this bucket
+resource "aws_s3_bucket_policy" "lab_data" {
+  bucket = aws_s3_bucket.lab_data.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid       = "DenyUnencryptedConnections"
+        Effect    = "Deny"
+        Principal = "*"
+        Action    = "s3:*"
+        Resource  = [aws_s3_bucket.lab_data.arn, "${aws_s3_bucket.lab_data.arn}/*"]
+        Condition = { Bool = { "aws:SecureTransport" = "false" } }
+      }
+    ]
+  })
 }

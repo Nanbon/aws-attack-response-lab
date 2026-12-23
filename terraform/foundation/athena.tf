@@ -1,5 +1,9 @@
 # Bucket that stores Athena query results
 resource "aws_s3_bucket" "athena_results" {
+  #checkov:skip=CKV_AWS_18:Needs one more bucket. Only my admin login uses this one
+  #checkov:skip=CKV_AWS_144:Results can be made again by running the query
+  #checkov:skip=CKV_AWS_145:Already encrypted by S3 (AES256). My own key is a later upgrade
+  #checkov:skip=CKV2_AWS_62:Nothing needs to react to new query results
   bucket_prefix = "lab-athena-results-"
 }
 
@@ -66,6 +70,7 @@ resource "aws_athena_workgroup" "investigation" {
 
 # Database: the shelf where the CloudTrail table will live (step 2)
 resource "aws_athena_database" "investigation" {
+  #checkov:skip=CKV_AWS_77:Query results are already encrypted by the workgroup (SSE_S3)
   name      = "lab_investigation"
   workgroup = aws_athena_workgroup.investigation.id
 }
@@ -78,4 +83,40 @@ output "athena_workgroup" {
 output "athena_results_bucket" {
   description = "S3 bucket that stores Athena query results"
   value       = aws_s3_bucket.athena_results.id
+}
+
+
+# Keep old copies if a result file is changed or deleted
+resource "aws_s3_bucket_versioning" "athena_results" {
+  bucket = aws_s3_bucket.athena_results.id
+
+  versioning_configuration {
+    status = "Enabled"
+  }
+}
+
+# Delete query results and old copies after 30 days
+resource "aws_s3_bucket_lifecycle_configuration" "athena_results" {
+  bucket = aws_s3_bucket.athena_results.id
+
+  rule {
+    id     = "expire-old-results"
+    status = "Enabled"
+
+    filter {}
+
+    expiration {
+      days = 30
+    }
+
+    noncurrent_version_expiration {
+      noncurrent_days = 30
+    }
+
+    abort_incomplete_multipart_upload {
+      days_after_initiation = 7
+    }
+  }
+
+  depends_on = [aws_s3_bucket_versioning.athena_results]
 }
