@@ -29,7 +29,7 @@ Expected: works. Shows the account ID and the ARN of user lab-dev-ci.
 
 ## A2. Look at its own permissions
 
-MITRE ATT&CK: T1087.004 Account Discovery: Cloud Account
+MITRE ATT&CK: T1069.003 Permission Groups Discovery: Cloud Groups
 
 ```
 aws iam list-attached-user-policies --user-name lab-dev-ci --profile attacker
@@ -86,7 +86,7 @@ The name starts with lab- so cleanup and the responder can find it. The last com
 
 ## A7. Turn off the cameras
 
-MITRE ATT&CK: T1562.008 Impair Defenses: Disable or Modify Cloud Logs
+MITRE ATT&CK: T1685.002 Disable or Modify Tools: Disable or Modify Cloud Log
 
 ```
 aws cloudtrail stop-logging --name lab-trail --profile attacker
