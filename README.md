@@ -96,6 +96,16 @@ What is still open, and why, is in the [exception register](docs/exception-regis
 - [Athena queries](investigation/queries.sql): how I rebuilt the attack from the logs
 - [Responder code](lambda/responder/handler.py): the Lambda that locks the attacker out
 
+## Notebook
+
+I kept a handwritten notebook while I built this. These three pages tell most of the story:
+
+- [The first attack](notebook/2026-12-15-attack-run-1-page-1.jpg): every step with its time, responder off
+- [The same attack with the responder on](notebook/2026-12-19-responder-on.jpg): what got blocked and what I learned
+- [Stealing the server's keys](notebook/2026-12-21-stolen-server-keys.jpg): how I did it, and why I had to test the fix again
+
+The rest of the pages are in [notebook](notebook).
+
 ## Limits
 
 - This is a small lab: one account, one region and fake data. I also knew the attack was coming, because I ran it.
