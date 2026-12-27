@@ -8,7 +8,7 @@ Red is the attack, gray is the evidence, green is the defense. Everything runs i
 
 ## Results
 
-Scenario A is the leaked key. I ran it once with the responder off and three times with it on.
+Scenario A is the leaked key. I ran it once with the responder off and three times with it on. The ATT&CK numbers are MITRE's public codes for known attack methods.
 
 | Step | What the attacker does | ATT&CK | Alert in run 1 | Responder off (run 1) | Responder on (runs 2 to 4) |
 |---|---|---|---|---|---|
@@ -79,7 +79,7 @@ Checkov found 39 problems before I fixed anything. I fixed 9 and wrote down why 
 
 ## Before and after
 
-I scanned the account with Prowler before the fixes, after fixing the planted mistakes, and once more after I fixed the account settings. These are the failed checks:
+I scanned the account with Prowler before the fixes, after fixing the planted mistakes, and once more after I fixed the account settings and more of the code. These are the failed checks:
 
 | Scan | Before | Mistakes fixed | Final |
 |---|---|---|---|
